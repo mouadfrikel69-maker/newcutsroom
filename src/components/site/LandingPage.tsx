@@ -47,7 +47,7 @@ const steps = [
     kind: "upload",
     icon: Upload,
     title: "Paste a link or upload a file",
-    body: "Drop in an MP4, MOV, WebM or MKV up to 250 MB, paste a YouTube link to import, or run the 24-second sample reel. No editor or timeline required.",
+    body: "Drop in an MP4, MOV, WebM or MKV up to 4 GB, paste a YouTube link to import, or run the 24-second sample reel. No editor or timeline required.",
     visualLabel: "beach_day.mp4 uploading, 82 percent",
   },
   {

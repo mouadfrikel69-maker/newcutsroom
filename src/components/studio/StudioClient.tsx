@@ -94,7 +94,7 @@ const CAPTION_POSITIONS: Array<{ id: CaptionStyle["position"]; label: string }> 
 const CAPTION_COLORS = ["#ffffff", "#ffe066", "#7cf2c4", "#ffb3c7"];
 
 const LENGTHS = [10, 15, 20, 30] as const;
-const MAX_FILE_BYTES = 250 * 1024 * 1024;
+const MAX_FILE_BYTES = 4 * 1024 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = /\.(mp4|mov|webm|mkv|m4v)$/i;
 
 type StudioPhase = "idle" | "uploading" | "ready" | "planning" | "rendering" | "done" | "error";
@@ -138,6 +138,7 @@ function formatTime(seconds: number) {
 }
 
 function formatBytes(bytes: number) {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
@@ -450,9 +451,14 @@ export function StudioClient({
     setUploadingLabel(label ?? `Uploading ${file.name}…`);
 
     try {
-      const form = new FormData();
-      form.append("file", file, file.name);
-      const response = await fetch("/api/media", { method: "POST", body: form });
+      const response = await fetch("/api/media", {
+        method: "POST",
+        body: file,
+        headers: {
+          "content-type": file.type || "application/octet-stream",
+          "x-file-name": encodeURIComponent(file.name),
+        },
+      });
       const data = (await response.json().catch(() => ({}))) as { assets?: Asset[]; error?: string };
       const saved = data.assets?.[0];
       if (!response.ok || !saved) throw new Error(data.error || "The upload did not finish.");
@@ -524,7 +530,7 @@ export function StudioClient({
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setSourceError(`That file is ${formatBytes(file.size)}. The studio accepts videos up to 250 MB in this phase.`);
+      setSourceError(`That file is ${formatBytes(file.size)}. The studio accepts videos up to 4 GB.`);
       return;
     }
     await uploadFile(file);
@@ -1383,7 +1389,7 @@ export function StudioClient({
                                 <FileVideo size={26} />
                               </span>
                               <h3 className="wz-drop__title">Upload your video</h3>
-                              <p className="wz-drop__meta">MP4, MOV or WebM · up to 250 MB</p>
+                              <p className="wz-drop__meta">MP4, MOV or WebM · up to 4 GB</p>
                               <div className="wz-drop__actions">
                                 <button
                                   type="button"
@@ -1554,7 +1560,7 @@ export function StudioClient({
 
                     <p className="wz-note">
                       <Info size={15} aria-hidden="true" />
-                      Supported formats include MP4, MOV and WebM, up to 250 MB and 2 hours long.
+                      Supported formats include MP4, MOV and WebM, up to 4 GB and 2 hours long.
                     </p>
                   </>
                 ) : (

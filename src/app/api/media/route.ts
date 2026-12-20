@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listAssets, saveAsset } from "@/lib/assets";
+import { UploadTooLargeError, listAssets, saveAsset, saveAssetStream } from "@/lib/assets";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -11,6 +11,12 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+      const asset = await saveAssetStream(request);
+      return NextResponse.json({ assets: [asset] });
+    }
+
     const form = await request.formData();
     const files = form.getAll("file").filter((item): item is File => item instanceof File);
     if (!files.length) {
@@ -22,9 +28,10 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ assets: saved });
   } catch (error) {
+    const status = error instanceof UploadTooLargeError ? 413 : 500;
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Upload failed" },
-      { status: 500 },
+      { status },
     );
   }
 }
